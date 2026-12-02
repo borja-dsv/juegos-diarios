@@ -1,7 +1,7 @@
 <script>
   // Pantalla de un juego: tu resultado con medalla, ranking de hoy, chat y tus estadísticas.
   import { onMount } from 'svelte';
-  import { loadGameHistory, rank } from '../lib/results.js';
+  import { loadGameHistory, rank, loadGameBoard } from '../lib/results.js';
   import { standings } from '../lib/standings.js';
   import { madridToday } from '../lib/day.js';
   import { catStyle } from '../lib/categories.js';
@@ -18,6 +18,7 @@
   let error = $state('');
   let loaded = $state(false);
   let chatOpen = $state(false);
+  let board = $state([]);          // ranking de hoy antes de jugar (sin puntuaciones)
   let correcting = $state(null);   // resultado que un admin está corrigiendo
 
   const today = madridToday();
@@ -30,7 +31,7 @@
   const fmt = (n) => (n == null ? '—' : String(Math.round(n * 100) / 100).replace('.', ','));
 
   async function reload() {
-    try { history = await loadGameHistory(game.id); } catch (e) { error = humanError(e); }
+    try { [history, board] = await Promise.all([loadGameHistory(game.id), mine ? [] : loadGameBoard(game.id).catch(() => [])]); } catch (e) { error = humanError(e); }
     loaded = true;
   }
   onMount(reload);
@@ -99,13 +100,29 @@
       <div class="you">
         <div class="grow">
           <span class="lbl">Hoy</span>
-          <span class="small">Aún no lo has jugado. El ranking de hoy y el chat de {game.name} se desbloquean al apuntar tu resultado.</span>
+          <span class="small">Aún no lo has jugado. Al apuntar tu resultado verás las puntuaciones de todos y el chat de {game.name}.</span>
         </div>
       </div>
       <div class="actions">
         <button class="btn primary" onclick={onPlay}><DiceIcon size={24} />Jugar</button>
         <button class="btn quiet" onclick={onRecord}>Apuntar resultado</button>
       </div>
+
+      <div class="head"><h2>Ranking de hoy</h2><span class="small muted">{board.length} {board.length === 1 ? 'ha jugado' : 'han jugado'}</span></div>
+      {#if board.length}
+        <ol class="group">
+          {#each board as r (r.id)}
+            <li class="row">
+              <span class="medal {r.pos && r.pos <= 3 ? 'p' + r.pos : ''}">{r.pos ?? '—'}</span>
+              <span class="grow"><span class="name">{r.username}</span><span class="small muted">{r.corrected ? 'corregido por admin' : r.source === 'share' ? 'verificado' : 'manual'}</span></span>
+              <span class="locked" title="Juega para ver su puntuación">🔒</span>
+            </li>
+          {/each}
+        </ol>
+        <p class="small muted">Las puntuaciones se desbloquean al apuntar la tuya, para que nadie sepa qué número tiene que batir.</p>
+      {:else}
+        <p class="small muted">Aún no ha jugado nadie hoy. ¡Sé el primero!</p>
+      {/if}
     {/if}
 
     {#if mine && (game.id === 'perceptle' || game.id === 'size-it-up')}<GameDetails {game} rows={todayRows} {me} mine={myToday ?? mine} />{/if}
@@ -162,6 +179,7 @@
   ol.group { padding: 0; }
   .me { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .res { font-size: 19px; }
+  .locked { font-size: 18px; opacity: .7; }
   .fix { height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; cursor: pointer; flex: none; }
   .fixed { color: var(--amber); font-weight: 600; }
   .stats3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

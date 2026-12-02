@@ -119,3 +119,11 @@ export async function loadPicks(from) {
   if (error) throw error;
   return Object.fromEntries(data.map((p) => [p.day, p.game_id]));
 }
+
+// Ranking de hoy de un juego visible antes de jugar: nombres y puestos; la puntuación llega vacía
+// hasta que registras la tuya (lo decide la base de datos).
+export async function loadGameBoard(gameId) {
+  const { data, error } = await supabase.rpc('game_day_board', { p_game: gameId });
+  if (error) throw error;
+  return data;
+}
