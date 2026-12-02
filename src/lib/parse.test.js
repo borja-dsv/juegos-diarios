@@ -40,6 +40,9 @@ describe('lectores por juego (ejemplos reales)', () => {
   it('Perceptle guarda las 5 áreas', () => {
     expect(parseShare(EX.perceptle, g('perceptle'), TODAY).details).toEqual({ count: 95, track: 91, angle: 87, tempo: 4, split: 68 });
   });
+  it('Size it up guarda las 5 rondas', () => {
+    expect(parseShare(EX['size-it-up'], g('size-it-up'), TODAY).details).toEqual({ r1: 38, r2: 16, r3: 55, r4: 62, r5: 73 });
+  });
   it('fallo en Poople', () => {
     expect(parseShare('Poople #461 X/5', g('poople'), TODAY)).toMatchObject({ failed: true, value: null });
   });

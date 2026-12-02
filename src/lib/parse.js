@@ -60,7 +60,10 @@ export const PARSERS = {
     const p = t.match(/Size\s*It\s*Up\s*#(\d+)/i);
     const s = t.match(/Score:\s*(\d+)\s*\/\s*(\d+)/i);
     if (!p || !s) return null;
-    return { puzzle: +p[1], value: +s[1], failed: false, display: `${s[1]}/${s[2]}` };
+    // Puntuación de cada ronda: una línea de cuadros y su número (🟥🟥⬜⬜⬜ 38)
+    const rounds = [...t.matchAll(/[🟥⬜🟩🟨🟧]+\s+(\d+)/gu)].map((m) => +m[1]);
+    const details = rounds.length === 5 ? Object.fromEntries(rounds.map((v, i) => ['r' + (i + 1), v])) : undefined;
+    return { puzzle: +p[1], value: +s[1], failed: false, display: `${s[1]}/${s[2]}`, details };
   },
   perceptle(t) {
     const m = t.match(/Perceptle\s*#(\d+)\s*-\s*([A-F][+-]?)\s*\((\d+)\)/i);

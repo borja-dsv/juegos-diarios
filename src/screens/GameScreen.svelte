@@ -11,7 +11,7 @@
   import Chat from './Chat.svelte';
   import CorrectSheet from './CorrectSheet.svelte';
   import DiceIcon from './DiceIcon.svelte';
-  import PerceptleAreas from './PerceptleAreas.svelte';
+  import GameDetails from './GameDetails.svelte';
 
   let { game, me, isAdmin = false, isGotd = false, mine = null, next = null, onBack, onPlay, onRecord, onPlayNext = null } = $props();
   let history = $state([]);
@@ -108,7 +108,7 @@
       </div>
     {/if}
 
-    {#if mine && game.id === 'perceptle'}<PerceptleAreas rows={todayRows} {me} mine={myToday ?? mine} />{/if}
+    {#if mine && (game.id === 'perceptle' || game.id === 'size-it-up')}<GameDetails {game} rows={todayRows} {me} mine={myToday ?? mine} />{/if}
 
     {#if loaded}
       <h2>Tú en {game.name}</h2>
