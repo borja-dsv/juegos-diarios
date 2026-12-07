@@ -14,7 +14,8 @@ const ANCHORS = {
   krillion: [126, '2026-11-18'],
   travle: [1435, '2026-11-18'],
   perceptle: [124, '2026-11-18'],
-  'size-it-up': [101, '2026-11-18']
+  'size-it-up': [101, '2026-11-18'],
+  'enclosed-horse': [343, '2026-12-07']
 };
 
 export const PARSERS = {
@@ -64,6 +65,14 @@ export const PARSERS = {
     const rounds = [...t.matchAll(/[🟥⬜🟩🟨🟧]+\s+(\d+)/gu)].map((m) => +m[1]);
     const details = rounds.length === 5 ? Object.fromEntries(rounds.map((v, i) => ['r' + (i + 1), v])) : undefined;
     return { puzzle: +p[1], value: +s[1], failed: false, display: `${s[1]}/${s[2]}`, details };
+  },
+  'enclosed-horse'(t) {
+    // "https://enclose.horse Day 343" + "🥇 Excellent! 🥇 99%"
+    const d = t.match(/enclose\.horse\S*\s+Day\s+(\d+)/i);
+    const p = t.match(/(\d{1,3})\s*%/);
+    if (!d || !p) return null;
+    const word = (t.match(/([A-Za-zÀ-ÿ]+(?: [A-Za-zÀ-ÿ]+)?)!/) || [])[1];
+    return { puzzle: +d[1], value: +p[1], failed: false, display: `${p[1]}%` + (word ? ` · ${word}` : '') };
   },
   perceptle(t) {
     const m = t.match(/Perceptle\s*#(\d+)\s*-\s*([A-F][+-]?)\s*\((\d+)\)/i);

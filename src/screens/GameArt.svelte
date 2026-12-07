@@ -9,7 +9,7 @@
 
   const ART = new Set(['wordle-es', 'poople', 'perceptle', 'krillion', 'maptap', 'travle', 'size-it-up', 'noilirk', 'stranded', 'worldle', 'flagle', 'timeguessr', 'whenere']);
   // Encuadre de imágenes oficiales: centrar al protagonista (Fermi: el señor de la derecha).
-  const FOCUS = { fermi: 'object-position: 91% 28%; transform: scale(1.9); transform-origin: 91% 28%;' };
+  const FOCUS = { 'enclosed-horse': 'image-rendering: pixelated; object-position: 50% 22%;', fermi: 'object-position: 91% 28%; transform: scale(1.9); transform-origin: 91% 28%;' };
 
   // Perceptle: radar de 5 ejes (valores decorativos)
   const pt = (i, r) => [Math.sin((i * 2 * Math.PI) / 5) * r, -Math.cos((i * 2 * Math.PI) / 5) * r];
