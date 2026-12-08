@@ -15,7 +15,8 @@ const ANCHORS = {
   travle: [1435, '2026-11-18'],
   perceptle: [124, '2026-11-18'],
   'size-it-up': [101, '2026-11-18'],
-  'enclosed-horse': [343, '2026-12-07']
+  'enclosed-horse': [343, '2026-12-07'],
+  jetish: [52, '2026-12-08'] // su nº = días desde el 18-oct-2026 + 1
 };
 
 export const PARSERS = {
@@ -73,6 +74,17 @@ export const PARSERS = {
     if (!d || !p) return null;
     const word = (t.match(/([A-Za-zÀ-ÿ]+(?: [A-Za-zÀ-ÿ]+)?)!/) || [])[1];
     return { puzzle: +d[1], value: +p[1], failed: false, display: `${p[1]}%` + (word ? ` · ${word}` : '') };
+  },
+  jetish(t) {
+    // Formato sacado del código del juego (falta confirmarlo con un texto real):
+    // "Plain #52 ✈️ 6,840 m" + fila de 🎯🟩🟨🟧🟥 + "Top 12% today" + https://jetish.com
+    if (!/jetish|plain\s*#\d+\s*✈/i.test(t)) return null;
+    const m = t.match(/(?:Plain|Jetish)\s*#(\d+)\D{0,6}?([\d.,]+)\s*(km|m)?\b/iu);
+    if (!m) return null;
+    let v = Number(m[2].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
+    if (/km/i.test(m[3] || '')) v = Math.round(v * 1000);
+    if (!Number.isFinite(v)) return null;
+    return { puzzle: +m[1], value: v, failed: false, display: `${v.toLocaleString('es-ES')} m` };
   },
   perceptle(t) {
     const m = t.match(/Perceptle\s*#(\d+)\s*-\s*([A-F][+-]?)\s*\((\d+)\)/i);
