@@ -48,6 +48,10 @@ describe('lectores por juego (ejemplos reales)', () => {
     expect(parseShare(t, g('enclosed-horse'), '2026-12-07')).toMatchObject({ value: 99, display: '99% · Excellent', verified: true });
     expect(parseShare(t, g('enclosed-horse'), '2026-12-20').error).toMatch(/no es de hoy/);
   });
+  it('Jetish: texto real (8-dic-2026)', () => {
+    const t = 'Plain #52 ✈️ 4.105 m\n🎯🎯🟧🟧🟧🟥🟥\n¿Me superas? 👇\nhttps://jetish.com/c/FD77HP';
+    expect(parseShare(t, g('jetish'), '2026-12-08')).toMatchObject({ value: 4105, verified: true });
+  });
   it('Jetish: metros y número de partida', () => {
     const t = 'Plain #52 ✈️ 6,840 m\n🎯🟩🟩🟨🟧🟩🟥\nTop 12% today · 🔥 3-day streak\nhttps://jetish.com';
     expect(parseShare(t, g('jetish'), '2026-12-08')).toMatchObject({ value: 6840, verified: true });
