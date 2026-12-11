@@ -40,6 +40,10 @@ describe('lectores por juego (ejemplos reales)', () => {
   it('Perceptle guarda las 5 áreas', () => {
     expect(parseShare(EX.perceptle, g('perceptle'), TODAY).details).toEqual({ count: 95, track: 91, angle: 87, tempo: 4, split: 68 });
   });
+  it('Perceptle de viernes (con 🃏)', () => {
+    const t = 'Perceptle #147 🃏 - B (75)\n🔢 80  🎯 90  📐 70  🥁 60  ✂️ 75\nhttps://perceptle.com';
+    expect(parseShare(t, g('perceptle'), '2026-12-11')).toMatchObject({ value: 75, display: '75 (B)', verified: true, details: { count: 80, split: 75 } });
+  });
   it('Size it up guarda las 5 rondas', () => {
     expect(parseShare(EX['size-it-up'], g('size-it-up'), TODAY).details).toEqual({ r1: 38, r2: 16, r3: 55, r4: 62, r5: 73 });
   });

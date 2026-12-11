@@ -87,7 +87,8 @@ export const PARSERS = {
     return { puzzle: +m[1], value: v, failed: false, display: `${v.toLocaleString('es-ES')} m` };
   },
   perceptle(t) {
-    const m = t.match(/Perceptle\s*#(\d+)\s*-\s*([A-F][+-]?)\s*\((\d+)\)/i);
+    // Los viernes añade una carta: "Perceptle #147 🃏 - B (75)"
+    const m = t.match(/Perceptle\s*#(\d+)[^\n-]*?-\s*([A-F][+-]?)\s*\((\d+)\)/iu);
     if (!m) return null;
     // Áreas: 🔢 Count · 🎯 Track · 📐 Angle · 🥁 Tempo · ✂️ Split
     const a = t.match(/🔢\s*(\d+)\s*🎯\s*(\d+)\s*📐\s*(\d+)\s*🥁\s*(\d+)\s*✂\S*\s*(\d+)/u);

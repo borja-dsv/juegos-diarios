@@ -49,7 +49,12 @@
       {:else if game.id === 'noilirk'}
         <span class="big">👥</span><span class="corner think">💭</span>
       {:else if game.id === 'size-it-up'}
-        <div class="sizes"><span class="large">🐘</span><span class="small">🦚</span></div><i class="ground"></i>
+        <!-- rojo de Magnitudle: algo pequeño, algo grande y la flecha de «crecer» -->
+        <svg class="fill" viewBox="0 0 120 70" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <rect x="22" y="42" width="14" height="14" rx="2" fill="#fff" opacity=".55"/>
+          <rect x="44" y="18" width="38" height="38" rx="4" fill="#fff"/>
+          <path d="M88 52 L104 36 M96 36 h8 v8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       {:else if game.id === 'flagle'}
         <!-- banderas dibujadas (los emojis de bandera salen como letras en Windows) -->
         <svg class="fill" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid meet">
@@ -119,11 +124,8 @@
   .noilirk .big { font-size: 58cqmin; transform: translateY(10%); }
   .noilirk .think { right: 12%; top: 4%; }
 
-  .size-it-up { background: linear-gradient(#EAF4F8 0%, #F7EFE2 62%, #E6D3B3 62%, #D9C29C 100%); }
-  .sizes { display: flex; align-items: flex-end; gap: 0; transform: translateY(6%); }
-  .sizes .small { font-size: 27cqmin; }
-  .sizes .large { font-size: 50cqmin; transform: scaleX(-1); }
-  .ground { display: none; }
+  .size-it-up { background: #E31E2D; }
+  .size-it-up .fill { width: 92%; height: 92%; }
 
   .flagle { background: #1E2A44; }
   .travle { background: radial-gradient(circle at 50% 30%, #1E3A5C, #0E1E33 75%); }
