@@ -46,3 +46,26 @@ describe('placeTable', () => {
     expect(t.map((x) => [x.name, x.pos])).toEqual([['carl', 1], ['ana', 2], ['bea', 2]]);
   });
 });
+
+import { placesTable, shortNum } from './standings.js';
+describe('tabla 1º 2º 3º y media', () => {
+  const R = (game_id, day, name, value, display = String(value), failed = false) => ({ game_id, day, name, value, display, failed });
+  const better = (id) => (id === 'w' ? 'low' : 'high');
+  it('un día: resultados tal cual, empates juntos, media sin fallos', () => {
+    const rows = [R('w', 'd1', 'A', 3, '3/6'), R('w', 'd1', 'B', 3, '3/6'), R('w', 'd1', 'C', 5, '5/6'), R('w', 'd1', 'D', null, 'X/6', true)];
+    const [t] = placesTable(rows, better, (r) => r.game_id);
+    expect(t.p1).toEqual({ text: '3/6', who: ['A', 'B'] });
+    expect(t.p2).toBeNull();
+    expect(t.p3).toEqual({ text: '5/6', who: ['C'] });
+    expect(t.avg).toBeCloseTo(11 / 3);
+    expect(t.n).toBe(3);
+  });
+  it('varios días: media de cada puesto', () => {
+    const rows = [R('k', 'd1', 'A', 300), R('k', 'd1', 'B', 100), R('k', 'd2', 'A', 200), R('k', 'd2', 'B', 400)];
+    const [t] = placesTable(rows, better, (r) => r.game_id);
+    expect(t.p1).toEqual({ value: 350, days: 2 });
+    expect(t.p2).toEqual({ value: 150, days: 2 });
+    expect(t.avg).toBe(250);
+  });
+  it('shortNum', () => { expect(shortNum(1.254)).toBe('1,25'); expect(shortNum(862.4)).toBe('862'); });
+});

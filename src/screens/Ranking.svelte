@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { loadGames } from '../lib/games.js';
   import { loadStandings, loadResultsBetween, rank, loadPicks } from '../lib/results.js';
-  import { placeTable, periodStart, POINTS } from '../lib/standings.js';
+  import { placeTable, periodStart, POINTS, placesTable, shortNum } from '../lib/standings.js';
   import { madridToday } from '../lib/day.js';
   import { humanError } from '../lib/account.js';
   import { loadSeasonStart } from '../lib/admin.js';
@@ -28,8 +28,27 @@
 
   // Detalle por jugador: cada resultado del periodo con su puesto y puntos en ese juego y día.
   const gameOf = (id) => games.find((g) => g.id === id);
+  // En la tabla, el resultado sin adornos: «100% · PERFECT» → «100%», «10 intentos» → «10».
+  const short = (d) => String(d).split(' · ')[0].replace(/ (intentos|pts)$/, '');
+  const keep = $derived(visible.filter((r) => gameId ? r.game_id === gameId : scope === 't1' ? (gameOf(r.game_id)?.tier ?? 2) === 1 : true));
+
+  // Tabla 1º · 2º · 3º · media: por juego (general) o por día (un juego).
+  const places = $derived.by(() => {
+    const named = keep.map((r) => ({ ...r, name: r.profiles?.username ?? '?' }));
+    const list = placesTable(named, (id) => gameOf(id)?.better ?? 'low', (r) => (gameId ? r.day : r.game_id));
+    if (gameId) return list.sort((a, b) => b.key.localeCompare(a.key));
+    const out = list.map((t) => ({ ...t, game: gameOf(t.key) })).filter((t) => t.game);
+    // Hoy: los juegos que aún no has jugado salen con candado (sus resultados de hoy están ocultos).
+    if (period === 'day') {
+      for (const g of games) {
+        if (scope === 't1' && g.tier !== 1) continue;
+        if (!out.some((t) => t.key === g.id) && !keep.some((r) => r.game_id === g.id && r.user_id === profile.id)) out.push({ key: g.id, game: g, locked: true });
+      }
+    }
+    return out.sort((a, b) => (a.game.tier ?? 2) - (b.game.tier ?? 2) || (a.game.sort ?? 0) - (b.game.sort ?? 0));
+  });
+
   const detail = $derived.by(() => {
-    const keep = visible.filter((r) => gameId ? r.game_id === gameId : scope === 't1' ? (gameOf(r.game_id)?.tier ?? 2) === 1 : true);
     const groups = new Map();
     for (const r of keep) { const k = r.game_id + '|' + r.day; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
     const byUser = new Map();
@@ -98,7 +117,7 @@
           <div class="pblock p{p.pos}" style="height:{p.pos === 1 ? 146 : p.pos === 2 ? 112 : 92}px">
             <span class="num ppos">{p.pos}º</span>
             <span class="pts">{p.points} pts</span>
-            <span class="wins">{p.wins} {p.wins === 1 ? 'victoria' : 'victorias'}</span>
+            <span class="wins">{p.wins}/{p.played} {p.wins === 1 ? 'victoria' : 'victorias'}</span>
           </div>
         </div>
       {/each}
@@ -108,10 +127,35 @@
       <ol class="group">
         <li class="row thead"><span class="c1">#</span><span class="grow">Jugador</span><span class="c2">Victorias</span><span class="c3">Puntos</span></li>
         {#each rest as t (t.user_id)}
-          <li class="row" class:me={t.user_id === profile.id}><span class="c1">{t.pos}</span><span class="grow name">{t.name}</span><span class="c2">{t.wins}</span><span class="c3 num">{t.points}</span></li>
+          <li class="row" class:me={t.user_id === profile.id}><span class="c1">{t.pos}</span><span class="grow name">{t.name}</span><span class="c2">{t.wins}/{t.played}</span><span class="c3 num">{t.points}</span></li>
         {/each}
       </ol>
     {/if}
+    {#if places.length}
+      <h2 class="dh">{gameId ? 'Resultados por día' : 'Resultados por juego'}</h2>
+      <div class="places" role="table" aria-label="Primero, segundo, tercero y media">
+        <div class="prow phead" role="row"><span role="columnheader">{gameId ? 'Día' : 'Juego'}</span><span role="columnheader">1º</span><span role="columnheader">2º</span><span role="columnheader">3º</span><span role="columnheader">Media</span></div>
+        {#each places as t (t.key)}
+          <div class="prow" role="row">
+            <span class="pg" role="cell">{#if gameId}{dayLabel(t.key)}{:else}<span aria-hidden="true">{t.game.emoji}</span> {t.game.name}{/if}</span>
+            {#if t.locked}
+              <span class="plock" role="cell">🔒 Juega para verlo</span>
+            {:else}
+              {#each [t.p1, t.p2, t.p3] as c, i}
+                <span class="pc q{i + 1}" role="cell">
+                  {#if !c}<span class="muted">—</span>
+                  {:else if t.single}<b>{short(c.text)}</b><small>{c.who.length > 2 ? `Empate ×${c.who.length}` : c.who.join(', ')}</small>
+                  {:else}<b>{shortNum(c.value)}</b>{/if}
+                </span>
+              {/each}
+              <span class="pc avg" role="cell"><b>{shortNum(t.avg)}</b><small>de {t.n}</small></span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+      <p class="small muted">{period === 'day' ? 'Resultado de quien quedó 1º, 2º y 3º en cada juego, y la media de todos los que lo han apuntado («de N» = cuántos).' : 'Media de lo que sacó quien quedó 1º, 2º y 3º cada día, y media de todos los resultados.'} Los fallos y los «hecho, sin resultado» no cuentan para la media.{period !== 'day' ? ' Los resultados de hoy de juegos que aún no has jugado no entran.' : ''}</p>
+    {/if}
+
     <h2 class="dh">Detalle por jugador</h2>
     {#each table as t (t.user_id)}
       {@const list = detail.get(t.user_id) ?? []}
@@ -189,5 +233,18 @@
   .dpos.win { color: var(--done); }
   .det li.hiddenr { display: block; color: var(--muted); font-size: 13px; font-style: italic; }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+  .places { background: var(--surface); border-radius: 16px; padding: 4px 12px; overflow: hidden; }
+  .prow { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)); gap: 4px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .prow:first-child { border-top: 0; }
+  .phead { font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 0 6px; }
+  .phead span:not(:first-child) { text-align: center; }
+  .pg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; text-transform: capitalize; }
+  .pc { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; line-height: 1.2; }
+  .pc b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-variant-numeric: tabular-nums; }
+  .pc small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .phead span:nth-child(2) { color: #CC9A22; } .phead span:nth-child(3) { color: #A6ABB3; } .phead span:nth-child(4) { color: #AD6F3E; }
+  .phead span:nth-child(-n+4):not(:first-child) { font-weight: 800; font-size: 13px; }
+  .pc.avg { border-left: 1px solid var(--line); }
+  .plock { grid-column: 2 / -1; color: var(--muted); font-size: 13px; text-align: center; }
   .me { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 </style>

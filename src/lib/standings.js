@@ -63,3 +63,53 @@ export function placeTable(rows) {
     return { ...t, pos };
   });
 }
+
+// Tabla «1º · 2º · 3º · media»: una fila por grupo (juego, o día si se mira un solo juego).
+// Cada día se ordena por separado; con un solo día se muestran los resultados tal cual,
+// con varios, la media de lo que sacó quien quedó 1º, 2º y 3º cada día.
+// La media final es de todos los que tienen número (sin fallos ni «hecho sin resultado»).
+export function placesTable(rows, betterOf, keyOf) {
+  const groups = new Map();
+  for (const r of rows) {
+    const k = keyOf(r);
+    if (!groups.has(k)) groups.set(k, new Map());
+    const days = groups.get(k);
+    const dk = r.game_id + '|' + r.day;
+    if (!days.has(dk)) days.set(dk, []);
+    days.get(dk).push(r);
+  }
+  const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  return [...groups].map(([key, days]) => {
+    const at = { 1: [], 2: [], 3: [] };
+    const all = [];
+    for (const list of days.values()) {
+      const ranked = rankRows(list, betterOf(list[0].game_id));
+      for (const p of [1, 2, 3]) {
+        const here = ranked.filter((r) => r.pos === p);
+        if (here.length) at[p].push(here);
+      }
+      for (const r of list) if (!r.failed && r.value != null) all.push(Number(r.value));
+    }
+    const single = days.size === 1;
+    const cell = (p) => {
+      if (!at[p].length) return null;
+      if (single) { const h = at[p][0]; return { text: h[0].display, who: h.map((r) => r.name) }; }
+      return { value: avg(at[p].map((h) => Number(h[0].value))), days: at[p].length };
+    };
+    return { key, single, p1: cell(1), p2: cell(2), p3: cell(3), avg: avg(all), n: all.length };
+  });
+}
+
+function rankRows(rows, better) {
+  const ok = rows.filter((r) => !r.failed && r.value != null)
+    .sort((a, b) => (better === 'low' ? a.value - b.value : b.value - a.value));
+  let pos = 0;
+  return ok.map((r, i) => { if (!i || ok[i - 1].value !== r.value) pos = i + 1; return { ...r, pos }; });
+}
+
+// Número corto para medias: 4,3 · 862 · 1,25
+export function shortNum(v) {
+  if (v == null) return '—';
+  const a = Math.abs(v);
+  return v.toLocaleString('es-ES', { maximumFractionDigits: a >= 100 ? 0 : a >= 10 ? 1 : 2 });
+}
