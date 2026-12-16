@@ -16,7 +16,8 @@ const ANCHORS = {
   perceptle: [124, '2026-11-18'],
   'size-it-up': [101, '2026-11-18'],
   'enclosed-horse': [343, '2026-12-07'],
-  jetish: [52, '2026-12-08'] // su nº = días desde el 18-oct-2026 + 1
+  jetish: [52, '2026-12-08'], // su nº = días desde el 18-oct-2026 + 1
+  farflung: [73, '2026-12-16'] // empezó el 5-oct-2026 (#1)
 };
 
 export const PARSERS = {
@@ -85,6 +86,15 @@ export const PARSERS = {
     if (/km/i.test(m[3] || '')) v = Math.round(v * 1000);
     if (!Number.isFinite(v)) return null;
     return { puzzle: +m[1], value: v, failed: false, display: `${v.toLocaleString('es-ES')} m` };
+  },
+  farflung(t) {
+    // "Farflung #73 · 95/500 km": km recorridos / meta del día. Más km = mejor.
+    const m = t.match(/Farflung\s*#(\d+)\s*·?\s*([\d,.]+)\s*\/\s*([\d,.]+)\s*km/i);
+    if (!m) return null;
+    const n = (x) => Number(x.replace(/,/g, ''));
+    const v = n(m[2]);
+    if (!Number.isFinite(v)) return null;
+    return { puzzle: +m[1], value: v, failed: false, display: `${m[2]}/${m[3]} km` };
   },
   perceptle(t) {
     // Los viernes añade una carta: "Perceptle #147 🃏 - B (75)"

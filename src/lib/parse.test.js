@@ -52,6 +52,12 @@ describe('lectores por juego (ejemplos reales)', () => {
     expect(parseShare(t, g('enclosed-horse'), '2026-12-07')).toMatchObject({ value: 99, display: '99% · Excellent', verified: true });
     expect(parseShare(t, g('enclosed-horse'), '2026-12-20').error).toMatch(/no es de hoy/);
   });
+  it('Farflung: texto real (16-dic-2026)', () => {
+    const t = 'Farflung #73 · 95/500 km\nCommon · Miss · Uncommon · Miss · Miss\nhttps://farflung.game/s/pmzgw2?c=6csbf25';
+    expect(parseShare(t, g('farflung'), '2026-12-16')).toMatchObject({ value: 95, display: '95/500 km', verified: true });
+    expect(parseShare('Farflung #80 · 1,250.5/2,000 km', g('farflung'), '2026-12-23').value).toBe(1250.5);
+    expect(parseShare(t, g('farflung'), '2026-12-30').error).toMatch(/no es de hoy/);
+  });
   it('Jetish: texto real (8-dic-2026)', () => {
     const t = 'Plain #52 ✈️ 4.105 m\n🎯🎯🟧🟧🟧🟥🟥\n¿Me superas? 👇\nhttps://jetish.com/c/FD77HP';
     expect(parseShare(t, g('jetish'), '2026-12-08')).toMatchObject({ value: 4105, verified: true });
