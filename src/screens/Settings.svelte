@@ -5,6 +5,7 @@
   import ManageUser from './ManageUser.svelte';
   import { humanError, linkEmail, EMAIL_RE } from '../lib/account.js';
   import GamesAdmin from './GamesAdmin.svelte';
+  import { loadGiphyKey, setGiphyKey } from '../lib/stickers.js';
   import { getTheme, setTheme } from '../lib/theme.js';
 
   let { profile, session } = $props();
@@ -45,9 +46,19 @@
   const pending = $derived(players.filter((p) => p.status === 'pending'));
   const members = $derived(players.filter((p) => p.status === 'approved'));
 
+  // Clave de GIPHY (para los GIFs del chat). No se muestra entera.
+  let giphy = $state(null);
+  let giphyNew = $state('');
+  let giphyMsg = $state('');
+  async function saveGiphy(v) {
+    giphyMsg = '';
+    if (v && !/^[A-Za-z0-9]{10,64}$/.test(v.trim())) { giphyMsg = 'Esa clave no parece válida: solo letras y números.'; return; }
+    await act('giphy', () => setGiphyKey(v.trim()));
+    giphyNew = ''; giphyMsg = v ? 'Guardada. Ya se pueden buscar GIFs en el chat.' : 'Quitada: los GIFs quedan desactivados.';
+  }
   async function reload() {
     if (!profile.is_admin) return;
-    try { [players, autoApprove, accounts, season] = await Promise.all([loadPlayers(), loadAutoApprove(), loadAccounts(), loadSeasonStart()]); } catch (e) { error = humanError(e); }
+    try { [players, autoApprove, accounts, season, giphy] = await Promise.all([loadPlayers(), loadAutoApprove(), loadAccounts(), loadSeasonStart(), loadGiphyKey()]); } catch (e) { error = humanError(e); }
   }
   async function act(id, fn) {
     busyId = id; error = '';
@@ -110,6 +121,18 @@
     </ul>
     {#if autoApprove}<p class="small muted">Comparte el enlace solo con tu grupo, y ciérralo cuando estéis todos.</p>{/if}
 
+    <h2>GIFs del chat</h2>
+    <ul class="group">
+      <li class="row"><span class="grow"><span class="name">Clave de GIPHY</span><span class="small muted">{giphy ? `Activada (…${giphy.slice(-4)})` : 'Sin clave: los GIFs están desactivados.'}</span></span>
+        {#if giphy}<button class="btn quiet sm" disabled={busyId === 'giphy'} onclick={() => saveGiphy('')}>Quitar</button>{/if}</li>
+    </ul>
+    <form class="actions" onsubmit={(e) => { e.preventDefault(); saveGiphy(giphyNew); }}>
+      <input class="keyin" bind:value={giphyNew} placeholder="Pega aquí la clave (API Key)" autocomplete="off" spellcheck="false" aria-label="Clave de GIPHY" />
+      <button class="btn primary" disabled={!giphyNew.trim() || busyId === 'giphy'}>Guardar clave</button>
+    </form>
+    {#if giphyMsg}<p class="small muted">{giphyMsg}</p>{/if}
+    <p class="small muted">Se crea gratis en developers.giphy.com (Create an API Key → tipo «API»). Solo la ven los jugadores del grupo.</p>
+
     <h2>Ranking</h2>
     <ul class="group">
       <li class="row"><span class="grow"><span class="name">Cuenta desde</span><span class="small muted">Los resultados anteriores no se borran: solo dejan de contar.</span></span><b>{season ? fmtDay(season) : '…'}</b></li>
@@ -169,4 +192,5 @@
   .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--line); border-radius: 12px; padding: 3px; height: 44px; }
   .themes button { border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer; }
   .themes button[aria-checked='true'] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(11,11,11,.12); }
+  .keyin { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 12px; font-size: 15px; }
 </style>
