@@ -98,8 +98,11 @@ export async function loadStandings(from, gameId = null, tier = null) {
 }
 
 // Admins: corregir o anular un resultado. La base de datos apunta quién lo corrigió y lo avisa en el chat.
-export async function correctResult(id, { value, failed, display }) {
-  const { error } = await supabase.from('results').update({ value, failed, display }).eq('id', id);
+// Con texto pegado también se guardan el texto, los detalles y si está verificado.
+export async function correctResult(id, { value, failed, display, raw, details, source }) {
+  const patch = { value, failed, display };
+  if (raw !== undefined) Object.assign(patch, { raw, details: details ?? null, source });
+  const { error } = await supabase.from('results').update(patch).eq('id', id);
   if (error) throw error;
 }
 export async function voidResult(id) {
@@ -129,10 +132,10 @@ export async function loadGameBoard(gameId) {
 }
 
 // Mis textos de «Compartir» de los últimos días en un juego (para no apuntar el mismo reto dos veces).
-export async function loadMyRecentShares(gameId, fromDay) {
-  const { data: u } = await supabase.auth.getUser();
-  const { data, error } = await supabase.from('results').select('day, raw')
-    .eq('game_id', gameId).eq('user_id', u.user.id).gte('day', fromDay).not('raw', 'is', null);
+export async function loadMyRecentShares(gameId, fromDay, userId = null) {
+  if (!userId) userId = (await supabase.auth.getUser()).data.user.id;
+  const { data, error } = await supabase.from('results').select('id, day, raw')
+    .eq('game_id', gameId).eq('user_id', userId).gte('day', fromDay).not('raw', 'is', null);
   if (error) throw error;
   return data;
 }

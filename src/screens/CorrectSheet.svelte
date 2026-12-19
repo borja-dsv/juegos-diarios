@@ -1,6 +1,7 @@
 <script>
   // Admins: corregir o anular el resultado de un jugador. Queda marcado y anunciado en el chat del juego.
-  import { correctResult, voidResult } from '../lib/results.js';
+  import { correctResult, voidResult, loadMyRecentShares } from '../lib/results.js';
+  import { parseShare, PARSERS, challengeKey } from '../lib/parse.js';
   import { humanError } from '../lib/account.js';
   import { catStyle } from '../lib/categories.js';
   import { famStyleFor } from '../lib/palette.js';
@@ -25,6 +26,22 @@
     if (!typed.trim() || Number.isNaN(v)) { error = 'Escribe un número.'; return; }
     run(() => correctResult(row.id, { value: v, failed: false, display: typed.trim() }));
   }
+  // Pegar el texto de «Compartir» que te pase el jugador: se lee como si lo hubiera apuntado él,
+  // comprobando que el reto sea el del día de ese resultado y que no lo tenga ya apuntado otro día.
+  let pasted = $state('');
+  async function usePasted(text) {
+    error = '';
+    const r = parseShare(text, game, row.day);
+    if (!r || r.error) { error = (r?.error || 'No he sabido leer ese texto.').replace('no es de hoy', `no es del ${row.day}`).replace('Vuelve a jugarlo un poco más tarde.', 'No es el reto de ese día.'); return; }
+    const key = challengeKey(r);
+    if (key && PARSERS[game.id]) {
+      const from = new Date(Date.parse(row.day) - 4 * 864e5).toISOString().slice(0, 10);
+      const prev = await loadMyRecentShares(game.id, from, row.user_id).catch(() => []);
+      if (prev.some((p) => p.id !== row.id && challengeKey(PARSERS[game.id](p.raw)) === key)) { error = 'Ese reto ya lo tiene apuntado otro día.'; return; }
+    }
+    run(() => correctResult(row.id, { value: r.value, failed: r.failed, display: r.display, raw: text.slice(0, 3000), details: r.details ?? null, source: r.verified ? 'share' : 'manual' }));
+  }
+
   function remove() {
     if (!confirmVoid) { confirmVoid = true; return; }
     run(() => voidResult(row.id));
@@ -38,6 +55,13 @@
     <button class="closex" onclick={onClose} aria-label="Cerrar">✕</button>
     <h2 id="cs-title">Corregir a {row.profiles?.username}</h2>
     <p class="muted small">{game.emoji} {game.name} · ahora tiene <b>{row.display}</b>. El cambio quedará marcado como «corregido» y se avisará en el chat del juego.</p>
+
+    <label class="field"><span>Pega el texto de «Compartir» que te haya pasado</span>
+      <textarea bind:value={pasted} placeholder="Mantén pulsado y elige Pegar" disabled={busy}
+        onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t) { e.preventDefault(); pasted = t; usePasted(t); } }}></textarea>
+    </label>
+    {#if pasted.trim()}<button class="btn primary block" disabled={busy} onclick={() => usePasted(pasted)}>Usar este texto</button>{/if}
+    <p class="small muted" style="margin:10px 0 0">…o pon el número a mano:</p>
 
     {#if scaled}
       <div class="keys" role="group" aria-label="Resultado correcto">
