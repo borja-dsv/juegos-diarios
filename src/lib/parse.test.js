@@ -56,6 +56,16 @@ describe('lectores por juego (ejemplos reales)', () => {
     expect(parseShare(t, g('enclosed-horse'), '2026-12-07')).toMatchObject({ value: 99, display: '99% · Excellent', verified: true });
     expect(parseShare(t, g('enclosed-horse'), '2026-12-20').error).toMatch(/no es de hoy/);
   });
+  it('Wordle Español: texto real (19-dic-2026)', () => {
+    const t = 'Wordle Español #353 4/6 💡\n\n🟨⬛🟨⬛🟨\n🟨🟨⬛🟨⬛\n🟨⬛⬛🟨🟨\n🟩🟩🟩🟩🟩\n\nhttps://wordle.es';
+    expect(parseShare(t, g('wordle-es'), '2026-12-19')).toMatchObject({ value: 4, display: '4/6', verified: true });
+    expect(parseShare('Wordle Español #353 X/6', g('wordle-es'), '2026-12-19')).toMatchObject({ failed: true, value: null });
+    expect(parseShare(t, g('wordle-es'), '2026-12-20').error).toMatch(/reto de ayer/);
+  });
+  it('Poople: texto real (19-dic-2026)', () => {
+    const t = 'Poople #492 5/5\n⬜⬜⬜⬜\n⬜⬜⬜⬜\n⬜🟫⬜⬜\n⬜🟫🟫⬜\n⬜🟫🟫🟫\n🟫🟫🟫🟫\n\nhttps://poople.io/';
+    expect(parseShare(t, g('poople'), '2026-12-19')).toMatchObject({ value: 5, verified: true });
+  });
   it('Farflung: texto real (16-dic-2026)', () => {
     const t = 'Farflung #73 · 95/500 km\nCommon · Miss · Uncommon · Miss · Miss\nhttps://farflung.game/s/pmzgw2?c=6csbf25';
     expect(parseShare(t, g('farflung'), '2026-12-16')).toMatchObject({ value: 95, display: '95/500 km', verified: true });

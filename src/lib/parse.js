@@ -17,10 +17,18 @@ const ANCHORS = {
   'size-it-up': [101, '2026-11-18'],
   'enclosed-horse': [343, '2026-12-07'],
   jetish: [52, '2026-12-08'], // su nº = días desde el 18-oct-2026 + 1
-  farflung: [73, '2026-12-16'] // empezó el 5-oct-2026 (#1)
+  farflung: [73, '2026-12-16'], // empezó el 5-oct-2026 (#1)
+  'wordle-es': [353, '2026-12-19']
 };
 
 export const PARSERS = {
+  'wordle-es'(t) {
+    // "Wordle Español #353 4/6 💡" (o X/6 si no se saca)
+    const m = t.match(/Wordle\s+Espa(?:ñ|n)ol\s*#(\d+)\s+(\d|X)\s*\/\s*(\d+)/i);
+    if (!m) return null;
+    const failed = /x/i.test(m[2]);
+    return { puzzle: +m[1], value: failed ? null : +m[2], failed, display: `${m[2].toUpperCase()}/${m[3]}` };
+  },
   poople(t) {
     const m = t.match(/Poople\s*#(\d+)\s+(\d+|X)\s*\/\s*(\d+)/i);
     if (!m) return null;
