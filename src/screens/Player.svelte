@@ -13,6 +13,11 @@
   </header>
   {#if game.open_mode === 'embed'}
     <iframe src={game.url} title={game.name} allow="clipboard-read; clipboard-write; web-share; fullscreen; autoplay"></iframe>
+    <!-- En muchos móviles (sobre todo iPhone) un juego dentro de un marco no puede copiar su resultado. -->
+    <div class="outbar">
+      <span>¿No te deja copiar el resultado?</span>
+      <a class="btn quiet sm" href={game.url} target="_blank" rel="noopener">Abrir fuera</a>
+    </div>
   {:else}
     <div class="external">
       <span class="big" aria-hidden="true">{game.emoji}</span>
@@ -29,6 +34,7 @@
   .title { flex: 1; min-width: 0; text-align: center; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .done { flex: none; font-size: 14px; font-weight: 650; color: var(--done); padding: 0 10px; }
   iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+  .outbar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .external { max-width: 480px; margin: 0 auto; padding: 40px 20px; text-align: center; }
   .big { font-size: 56px; }
   .external h2 { margin-top: 12px; }
