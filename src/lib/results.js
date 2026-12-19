@@ -127,3 +127,12 @@ export async function loadGameBoard(gameId) {
   if (error) throw error;
   return data;
 }
+
+// Mis textos de «Compartir» de los últimos días en un juego (para no apuntar el mismo reto dos veces).
+export async function loadMyRecentShares(gameId, fromDay) {
+  const { data: u } = await supabase.auth.getUser();
+  const { data, error } = await supabase.from('results').select('day, raw')
+    .eq('game_id', gameId).eq('user_id', u.user.id).gte('day', fromDay).not('raw', 'is', null);
+  if (error) throw error;
+  return data;
+}

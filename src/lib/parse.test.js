@@ -30,8 +30,12 @@ describe('lectores por juego (ejemplos reales)', () => {
     expect(parseShare(EX.travle, g('travle'), '2026-11-25')).toEqual({ error: 'Ese resultado no es de hoy.' });
     expect(parseShare(EX.globle, g('globle'), '2026-12-01').error).toMatch(/no es de hoy/);
   });
-  it('acepta el día siguiente (cada juego cambia a su hora)', () => {
-    expect(parseShare(EX.poople, g('poople'), '2026-11-19').verified).toBe(true);
+  it('rechaza el reto de ayer (el juego aún no ha cambiado de día)', () => {
+    expect(parseShare(EX.krillion, g('krillion', 'Krillion'), '2026-11-19').error).toMatch(/reto de ayer: Krillion/);
+    expect(parseShare(EX.fermi, g('fermi', 'Fermi'), '2026-11-19').error).toMatch(/reto de ayer/);
+  });
+  it('acepta el reto de mañana (juegos que cambian antes que España)', () => {
+    expect(parseShare(EX.poople, g('poople'), '2026-11-17').verified).toBe(true);
   });
   it('avisa si pegas el texto de otro juego', () => {
     expect(parseShare(EX.fermi, g('poople', 'Poople'), TODAY).error).toMatch(/otro juego \(fermi\)/);

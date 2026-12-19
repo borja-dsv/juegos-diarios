@@ -115,12 +115,25 @@ function isoDate(year, month, day) {
 
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
-// ¿Es el resultado de hoy? Se admite ±1 día porque cada juego cambia de partida a su hora.
-export function isToday(gameId, r, today = madridToday()) {
-  if (r.date) return Math.abs(daysBetween(r.date, today)) <= 1;
+// ¿Cuántos días se separa el reto del de hoy? 0 = hoy, -1 = ayer, +1 = mañana; null = no se sabe.
+export function dayOffset(gameId, r, today = madridToday()) {
+  if (r.date) return daysBetween(today, r.date);
   const a = ANCHORS[gameId];
-  if (a && r.puzzle != null) return Math.abs(r.puzzle - (a[0] + daysBetween(a[1], today))) <= 1;
-  return null; // no se puede saber
+  if (a && r.puzzle != null) return r.puzzle - (a[0] + daysBetween(a[1], today));
+  return null;
+}
+
+// ¿Vale como resultado de hoy? Se acepta el de hoy y el de mañana (juegos que cambian antes
+// que España), pero NO el de ayer: entre las 00:00 y la hora a la que cambia cada juego se podía
+// repetir el reto de ayer (ya con los resultados y el chat de ayer a la vista).
+export function isToday(gameId, r, today = madridToday()) {
+  const off = dayOffset(gameId, r, today);
+  return off === null ? null : off === 0 || off === 1;
+}
+
+// Clave del reto (número o fecha) para comprobar que no se apunta dos veces.
+export function challengeKey(r) {
+  return r?.puzzle != null ? 'n' + r.puzzle : r?.date ? 'd' + r.date : null;
 }
 
 // ¿De qué juego es este texto? (para avisar si se pega en el juego equivocado)
@@ -141,8 +154,10 @@ export function parseShare(text, game, today = madridToday()) {
       const other = detectGame(t);
       return { error: other ? `Ese texto parece de otro juego (${other}).` : `No reconozco ese texto como un resultado de ${game.name}.` };
     }
-    const ok = isToday(game.id, r, today);
-    if (ok === false) return { error: 'Ese resultado no es de hoy.' };
+    const off = dayOffset(game.id, r, today);
+    if (off === -1) return { error: `Ese es el reto de ayer: ${game.name} todavía no ha cambiado de día. Vuelve a jugarlo un poco más tarde.` };
+    if (off !== null && off !== 0 && off !== 1) return { error: 'Ese resultado no es de hoy.' };
+    const ok = off === null ? null : true;
     return { ...r, verified: ok === true };
   }
   return generic(t);

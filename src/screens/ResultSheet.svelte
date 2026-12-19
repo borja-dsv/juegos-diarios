@@ -1,6 +1,6 @@
 <script>
-  import { parseShare } from '../lib/parse.js';
-  import { saveResult } from '../lib/results.js';
+  import { parseShare, PARSERS, challengeKey } from '../lib/parse.js';
+  import { saveResult, loadMyRecentShares } from '../lib/results.js';
   import { humanError } from '../lib/account.js';
   import { catStyle } from '../lib/categories.js';
   import { famStyleFor } from '../lib/palette.js';
@@ -35,9 +35,18 @@
     save({ value: v, failed: false, display: typed.trim(), source: 'manual' });
   }
 
-  function usePasted(text) {
+  async function usePasted(text) {
     const r = parseShare(text, game);
     if (!r || r.error) { error = r?.error || 'No he sabido leer ese texto. Apunta el número con los botones.'; return; }
+    // Cada reto cuenta una sola vez: si ya apuntaste este mismo número (o fecha) otro día, no vale.
+    const key = challengeKey(r);
+    if (key && PARSERS[game.id]) {
+      const from = new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10);
+      const prev = await loadMyRecentShares(game.id, from).catch(() => []);
+      if (prev.some((p) => challengeKey(PARSERS[game.id](p.raw)) === key)) {
+        error = 'Ese reto ya lo apuntaste otro día: cada reto solo cuenta una vez.'; return;
+      }
+    }
     save({ value: r.value, failed: r.failed, display: r.display, raw: text.slice(0, 3000), source: r.verified ? 'share' : 'manual', details: r.details ?? null });
   }
   async function pasteFromClipboard() {
