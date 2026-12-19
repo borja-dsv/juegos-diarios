@@ -7,6 +7,7 @@
   import { madridToday } from '../lib/day.js';
   import { humanError } from '../lib/account.js';
   import { loadSeasonStart } from '../lib/admin.js';
+  import CorrectSheet from './CorrectSheet.svelte';
 
   let { profile } = $props();
   const today = madridToday();
@@ -21,6 +22,7 @@
   let picks = $state({});            // juego del día de cada fecha (×2)           // resultados que puedo ver (los de hoy, solo de juegos que ya he jugado)
   let error = $state('');
   let loaded = $state(false);
+  let correcting = $state(null);     // admins: resultado que se está corrigiendo (de cualquier día)
 
   const table = $derived(placeTable(rows));
   const podium = $derived([table[1], table[0], table[2]].filter(Boolean));
@@ -175,6 +177,7 @@
               <span class="dgame">{#if !gameId}<span aria-hidden="true">{r.game?.emoji}</span> {r.game?.name}{/if}{#if r.x2} <b class="x2">×2</b>{/if}</span>
               <span class="dval">{r.display}</span>
               <span class="dpos" class:win={r.pos === 1}>{r.pos ? `${r.pos}º` : '—'}{r.pts ? ` · ${r.pts} ${r.pts === 1 ? 'pt' : 'pts'}` : ''}</span>
+              {#if profile.is_admin && r.game}<button class="dfix" onclick={() => (correcting = r)} aria-label="Corregir el resultado de {t.name} en {r.game.name}" title="Corregir"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M14 6l4 4"></path></svg></button>{/if}
             </li>
           {/each}
           {#if hidden}
@@ -183,6 +186,8 @@
         </ul>
       </details>
     {/each}
+
+    {#if correcting}<CorrectSheet game={correcting.game} row={correcting} onClose={() => (correcting = null)} onDone={() => { correcting = null; load(); }} />{/if}
 
     {#if season > '2000-01-01'}<p class="small muted">Temporada desde el {new Date(season + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}.</p>{/if}
     <p class="small muted">{gameId === null ? (scope === 't1' ? 'Cuentan solo los juegos T1. ' : 'Cuentan todos los juegos. ') : ''}Cada juego y día: 1º = 3 pts, 2º = 2 pts, 3º = 1 pt. Los empates comparten puesto y puntos. El juego del día vale el doble. Incluye los resultados de hoy.</p>
@@ -225,12 +230,13 @@
   .chev { color: var(--muted); transition: transform .2s ease; flex: none; }
   .det[open] .chev { transform: rotate(180deg); }
   .det ul { list-style: none; margin: 0; padding: 0 14px 10px; }
-  .det li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .det li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
   .dday { color: var(--muted); font-size: 13px; text-transform: capitalize; }
   .dgame { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dval { font-weight: 650; white-space: nowrap; }
+  .dval { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
   .dpos { font-size: 12px; font-weight: 650; color: var(--muted); white-space: nowrap; min-width: 64px; text-align: right; }
   .dpos.win { color: var(--done); }
+  .dfix { width: 30px; height: 30px; border: 1px solid var(--line); background: transparent; color: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .det li.hiddenr { display: block; color: var(--muted); font-size: 13px; font-style: italic; }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
   .places { background: var(--surface); border-radius: 16px; padding: 4px 12px; overflow: hidden; }
