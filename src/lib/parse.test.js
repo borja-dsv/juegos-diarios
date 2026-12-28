@@ -56,6 +56,12 @@ describe('lectores por juego (ejemplos reales)', () => {
     expect(parseShare(t, g('enclosed-horse'), '2026-12-07')).toMatchObject({ value: 99, display: '99% · Excellent', verified: true });
     expect(parseShare(t, g('enclosed-horse'), '2026-12-20').error).toMatch(/no es de hoy/);
   });
+  it('Flagle: texto real (28-dic-2026)', () => {
+    const t = '#Flagle #1771 (28.12.2026) X/6\n🟥🟥🟥\n🟥🟥🟥\n\nhttps://www.flagle.io/?utm_source=share&utm_medium=native';
+    expect(parseShare(t, g('flagle'), '2026-12-28')).toMatchObject({ failed: true, value: null, display: 'X/6', verified: true });
+    expect(parseShare('#Flagle #1772 (29.12.2026) 3/6', g('flagle'), '2026-12-29')).toMatchObject({ value: 3, verified: true });
+    expect(parseShare(t, g('flagle'), '2026-12-29').error).toMatch(/reto de ayer/);
+  });
   it('Wordle Español: texto real (19-dic-2026)', () => {
     const t = 'Wordle Español #353 4/6 💡\n\n🟨⬛🟨⬛🟨\n🟨🟨⬛🟨⬛\n🟨⬛⬛🟨🟨\n🟩🟩🟩🟩🟩\n\nhttps://wordle.es';
     expect(parseShare(t, g('wordle-es'), '2026-12-19')).toMatchObject({ value: 4, display: '4/6', verified: true });

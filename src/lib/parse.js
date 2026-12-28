@@ -18,7 +18,8 @@ const ANCHORS = {
   'enclosed-horse': [343, '2026-12-07'],
   jetish: [52, '2026-12-08'], // su nº = días desde el 18-oct-2026 + 1
   farflung: [73, '2026-12-16'], // empezó el 5-oct-2026 (#1)
-  'wordle-es': [353, '2026-12-19']
+  'wordle-es': [353, '2026-12-19'],
+  flagle: [1771, '2026-12-28']
 };
 
 export const PARSERS = {
@@ -28,6 +29,14 @@ export const PARSERS = {
     if (!m) return null;
     const failed = /x/i.test(m[2]);
     return { puzzle: +m[1], value: failed ? null : +m[2], failed, display: `${m[2].toUpperCase()}/${m[3]}` };
+  },
+  flagle(t) {
+    // "#Flagle #1771 (28.12.2026) X/6"
+    const m = t.match(/Flagle\s*#(\d+)\s*(?:\((\d{1,2})\.(\d{1,2})\.(\d{4})\))?\s*(\d|X)\s*\/\s*(\d+)/i);
+    if (!m) return null;
+    const failed = /x/i.test(m[5]);
+    const date = m[4] ? `${m[4]}-${m[3].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null;
+    return { puzzle: +m[1], date, value: failed ? null : +m[5], failed, display: `${m[5].toUpperCase()}/${m[6]}` };
   },
   poople(t) {
     const m = t.match(/Poople\s*#(\d+)\s+(\d+|X)\s*\/\s*(\d+)/i);
