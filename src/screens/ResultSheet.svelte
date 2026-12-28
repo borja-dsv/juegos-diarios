@@ -49,6 +49,9 @@
     }
     save({ value: r.value, failed: r.failed, display: r.display, raw: text.slice(0, 3000), source: r.verified ? 'share' : 'manual', details: r.details ?? null });
   }
+  // iPhone/iPad: Apple pide tocar «Pegar» en una burbuja después del botón (privacidad).
+  const ios = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  let box;
   async function pasteFromClipboard() {
     error = ''; info = '';
     try {
@@ -56,7 +59,8 @@
       if (!t.trim()) { info = 'El portapapeles está vacío. Pulsa «Compartir» en el juego y vuelve.'; return; }
       usePasted(t);
     } catch {
-      info = 'Tu navegador no deja leer el portapapeles. Mantén pulsado el recuadro de abajo y elige «Pegar».';
+      info = ios ? 'El iPhone no ha dejado leerlo. Mantén pulsado el recuadro de abajo y toca «Pegar».' : 'Tu navegador no deja leer el portapapeles. Mantén pulsado el recuadro de abajo y elige «Pegar».';
+      box?.focus();
     }
   }
 </script>
@@ -70,10 +74,12 @@
     <p class="muted small">{game.better === 'low' ? 'Gana el número más bajo.' : 'Gana el número más alto.'} Solo puedes apuntarlo una vez.</p>
 
     <button class="btn primary block" style="margin:12px 0" disabled={busy} onclick={pasteFromClipboard}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg>Pegar lo copiado del juego</button>
-    {#if info}<p class="small muted">{info}</p>{/if}
+    {#if ios && !info}<p class="small muted" style="margin:-4px 0 8px">En iPhone: después de pulsar, toca <b>«Pegar»</b> en la burbuja que aparece.</p>{/if}
+    {#if info}<p class="small info">{info}</p>{/if}
     <label class="field"><span>…o pega aquí el texto de «Compartir»</span>
-      <textarea bind:value={pasted} placeholder="Mantén pulsado y elige Pegar" onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t) { e.preventDefault(); pasted = t; usePasted(t); } }}></textarea>
+      <textarea bind:this={box} bind:value={pasted} placeholder="Mantén pulsado y elige Pegar" onpaste={(e) => { const t = e.clipboardData?.getData('text'); if (t) { e.preventDefault(); pasted = t; usePasted(t); } }}></textarea>
     </label>
+    {#if pasted.trim()}<button class="btn primary block" disabled={busy} onclick={() => usePasted(pasted)}>Usar este texto</button>{/if}
 
     <p class="small muted" style="margin:4px 0 8px">O apúntalo a mano:</p>
     {#if scaled}
@@ -103,4 +109,5 @@
   .key.miss { color: var(--danger); }
   .typed { display: flex; gap: 8px; margin-bottom: 8px; }
   .typed input { flex: 1; min-width: 0; height: 52px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 12px; background: var(--surface); font-size: 22px; font-weight: 700; text-align: center; }
+  .info { color: var(--ink); background: var(--surface-2); padding: 8px 10px; border-radius: 10px; }
 </style>
