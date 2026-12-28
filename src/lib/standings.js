@@ -68,7 +68,7 @@ export function placeTable(rows) {
 // Cada día se ordena por separado; con un solo día se muestran los resultados tal cual,
 // con varios, la media de lo que sacó quien quedó 1º, 2º y 3º cada día.
 // La media final es de todos los que tienen número (sin fallos ni «hecho sin resultado»).
-export function placesTable(rows, betterOf, keyOf) {
+export function placesTable(rows, betterOf, keyOf, meId = null) {
   const groups = new Map();
   for (const r of rows) {
     const k = keyOf(r);
@@ -82,6 +82,7 @@ export function placesTable(rows, betterOf, keyOf) {
   return [...groups].map(([key, days]) => {
     const at = { 1: [], 2: [], 3: [] };
     const all = [];
+    const mine = [];   // mis resultados en este grupo, con mi puesto de ese día
     for (const list of days.values()) {
       const ranked = rankRows(list, betterOf(list[0].game_id));
       for (const p of [1, 2, 3]) {
@@ -89,6 +90,8 @@ export function placesTable(rows, betterOf, keyOf) {
         if (here.length) at[p].push(here);
       }
       for (const r of list) if (!r.failed && r.value != null) all.push(Number(r.value));
+      const m = meId && list.find((r) => r.user_id === meId);
+      if (m) mine.push({ ...m, pos: ranked.find((r) => r.id === m.id)?.pos ?? null });
     }
     const single = days.size === 1;
     const cell = (p) => {
@@ -96,7 +99,14 @@ export function placesTable(rows, betterOf, keyOf) {
       if (single) { const h = at[p][0]; return { text: h[0].display, who: h.map((r) => r.name) }; }
       return { value: avg(at[p].map((h) => Number(h[0].value))), days: at[p].length };
     };
-    return { key, single, p1: cell(1), p2: cell(2), p3: cell(3), avg: avg(all), n: all.length };
+    let me = null;
+    if (mine.length) {
+      const ok = mine.filter((r) => !r.failed && r.value != null);
+      me = single
+        ? { text: mine[0].display, pos: mine[0].pos }
+        : { value: avg(ok.map((r) => Number(r.value))), days: mine.length };
+    }
+    return { key, single, p1: cell(1), p2: cell(2), p3: cell(3), me, avg: avg(all), n: all.length };
   });
 }
 

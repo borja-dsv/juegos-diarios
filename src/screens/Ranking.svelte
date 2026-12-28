@@ -37,7 +37,7 @@
   // Tabla 1º · 2º · 3º · media: por juego (general) o por día (un juego).
   const places = $derived.by(() => {
     const named = keep.map((r) => ({ ...r, name: r.profiles?.username ?? '?' }));
-    const list = placesTable(named, (id) => gameOf(id)?.better ?? 'low', (r) => (gameId ? r.day : r.game_id));
+    const list = placesTable(named, (id) => gameOf(id)?.better ?? 'low', (r) => (gameId ? r.day : r.game_id), profile.id);
     if (gameId) return list.sort((a, b) => b.key.localeCompare(a.key));
     const out = list.map((t) => ({ ...t, game: gameOf(t.key) })).filter((t) => t.game);
     // Hoy: los juegos que aún no has jugado salen con candado (sus resultados de hoy están ocultos).
@@ -145,7 +145,7 @@
     {#if places.length}
       <h2 class="dh">{gameId ? 'Resultados por día' : 'Resultados por juego'}</h2>
       <div class="places" role="table" aria-label="Primero, segundo, tercero y media">
-        <div class="prow phead" role="row"><span role="columnheader">{gameId ? 'Día' : 'Juego'}</span><span role="columnheader">1º</span><span role="columnheader">2º</span><span role="columnheader">3º</span><span role="columnheader">Media</span></div>
+        <div class="prow phead" role="row"><span role="columnheader">{gameId ? 'Día' : 'Juego'}</span><span role="columnheader">1º</span><span role="columnheader">2º</span><span role="columnheader">3º</span><span role="columnheader" class="tuh">Tú</span><span role="columnheader">Media</span></div>
         {#each places as t (t.key)}
           <div class="prow" role="row">
             <span class="pg" role="cell">{#if gameId}{dayLabel(t.key)}{:else}<span aria-hidden="true">{t.game.emoji}</span> {t.game.name}{/if}</span>
@@ -159,12 +159,17 @@
                   {:else}<b>{shortNum(c.value)}</b>{/if}
                 </span>
               {/each}
+              <span class="pc tu" role="cell">
+                {#if !t.me}<span class="muted">—</span>
+                {:else if t.single}<b>{short(t.me.text)}</b><small>{t.me.pos ? `${t.me.pos}º` : 'fallo'}</small>
+                {:else}<b>{shortNum(t.me.value)}</b><small>{t.me.days} {t.me.days === 1 ? 'día' : 'días'}</small>{/if}
+              </span>
               <span class="pc avg" role="cell"><b>{shortNum(t.avg)}</b><small>de {t.n}</small></span>
             {/if}
           </div>
         {/each}
       </div>
-      <p class="small muted">{period === 'day' ? 'Resultado de quien quedó 1º, 2º y 3º en cada juego, y la media de todos los que lo han apuntado («de N» = cuántos).' : 'Media de lo que sacó quien quedó 1º, 2º y 3º cada día, y media de todos los resultados.'} Los fallos y los «hecho, sin resultado» no cuentan para la media.{period !== 'day' ? ' Los resultados de hoy de juegos que aún no has jugado no entran.' : ''}</p>
+      <p class="small muted">{period === 'day' ? 'Resultado de quien quedó 1º, 2º y 3º en cada juego, el tuyo («Tú», con tu puesto) y la media de todos los que lo han apuntado («de N» = cuántos).' : 'Media de lo que sacó quien quedó 1º, 2º y 3º cada día, tu media («Tú», y cuántos días jugaste) y media de todos los resultados.'} Los fallos y los «hecho, sin resultado» no cuentan para la media.{period !== 'day' ? ' Los resultados de hoy de juegos que aún no has jugado no entran.' : ''}</p>
     {/if}
 
     <h2 class="dh">Detalle por jugador</h2>
@@ -249,7 +254,7 @@
   .det li.hiddenr { display: block; color: var(--muted); font-size: 13px; font-style: italic; }
   @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
   .places { background: var(--surface); border-radius: 16px; padding: 4px 12px; overflow: hidden; }
-  .prow { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)); gap: 4px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .prow { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(5, minmax(0, 1fr)); gap: 4px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
   .prow:first-child { border-top: 0; }
   .phead { font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 0 6px; }
   .phead span:not(:first-child) { text-align: center; }
@@ -260,6 +265,9 @@
   .phead span:nth-child(2) { color: #CC9A22; } .phead span:nth-child(3) { color: #A6ABB3; } .phead span:nth-child(4) { color: #AD6F3E; }
   .phead span:nth-child(-n+4):not(:first-child) { font-weight: 800; font-size: 13px; }
   .pc.avg { border-left: 1px solid var(--line); }
+  .pc.tu { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 8px; padding: 3px 0; }
+  .pc.tu b { color: var(--accent); }
+  .phead .tuh { color: var(--accent); font-weight: 800; font-size: 13px; }
   .plock { grid-column: 2 / -1; color: var(--muted); font-size: 13px; text-align: center; }
   .me { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 </style>
