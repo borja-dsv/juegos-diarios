@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { loadGames } from '../lib/games.js';
   import { loadStandings, loadResultsBetween, rank, loadPicks } from '../lib/results.js';
-  import { placeTable, periodStart, POINTS, placesTable, shortNum } from '../lib/standings.js';
+  import { placeTable, periodStart, POINTS, placesTable, shortNum, standings } from '../lib/standings.js';
   import { madridToday } from '../lib/day.js';
   import { humanError } from '../lib/account.js';
   import { loadSeasonStart } from '../lib/admin.js';
@@ -14,7 +14,7 @@
   const PERIODS = [['day', 'Hoy'], ['week', 'Semana'], ['month', 'Mes'], ['all', 'Siempre']];
   let period = $state('day');
   let gameId = $state(null);          // null = general
-  let scope = $state('t1');           // ranking general: 't1' (solo imprescindibles) o 'all' (todos)
+  let scope = $state('t1');           // ranking general: 't1' (solo imprescindibles), 'all' (todos) o 'gotd' (solo el juego del día)
   let games = $state([]);
   let rows = $state([]);
   let season = $state('2000-01-01');
@@ -32,7 +32,7 @@
   const gameOf = (id) => games.find((g) => g.id === id);
   // En la tabla, el resultado sin adornos: «100% · PERFECT» → «100%», «10 intentos» → «10».
   const short = (d) => String(d).split(' · ')[0].replace(/ (intentos|pts)$/, '');
-  const keep = $derived(visible.filter((r) => gameId ? r.game_id === gameId : scope === 't1' ? (gameOf(r.game_id)?.tier ?? 2) === 1 : true));
+  const keep = $derived(visible.filter((r) => gameId ? r.game_id === gameId : scope === 't1' ? (gameOf(r.game_id)?.tier ?? 2) === 1 : scope === 'gotd' ? picks[r.day] === r.game_id : true));
 
   // Tabla 1º · 2º · 3º · media: por juego (general) o por día (un juego).
   const places = $derived.by(() => {
@@ -44,6 +44,7 @@
     if (period === 'day') {
       for (const g of games) {
         if (scope === 't1' && g.tier !== 1) continue;
+        if (scope === 'gotd' && picks[today] !== g.id) continue;
         if (!out.some((t) => t.key === g.id) && !keep.some((r) => r.game_id === g.id && r.user_id === profile.id)) out.push({ key: g.id, game: g, locked: true });
       }
     }
@@ -71,11 +72,18 @@
     loaded = false; error = '';
     try {
       if (!games.length) [games, season] = await Promise.all([loadGames(), loadSeasonStart()]);
-      [rows, visible, picks] = await Promise.all([
-        loadStandings(periodStart(period, today), gameId, gameId === null && scope === 't1' ? 1 : null),
+      const gotd = gameId === null && scope === 'gotd';
+      let st;
+      [st, visible, picks] = await Promise.all([
+        gotd ? [] : loadStandings(periodStart(period, today), gameId, gameId === null && scope === 't1' ? 1 : null),
         loadResultsBetween(periodStart(period, today) > season ? periodStart(period, today) : season, tomorrow),
         loadPicks(periodStart(period, today)).catch(() => ({}))
       ]);
+      // Solo juego del día: se calcula aquí con los resultados que puedes ver (puntos ×2, como en el general).
+      rows = gotd
+        ? standings(visible.filter((r) => picks[r.day] === r.game_id), (id) => gameOf(id)?.better ?? 'low')
+            .map((t) => ({ user_id: t.user_id, username: t.name, points: t.points * 2, wins: t.wins, played: t.played }))
+        : st;
     } catch (e) { error = humanError(e); }
     loaded = true;
   }
@@ -102,7 +110,8 @@
   {#if gameId === null}
     <div class="scope" role="radiogroup" aria-label="Juegos que cuentan">
       <button role="radio" aria-checked={scope === 't1'} onclick={() => { scope = 't1'; load(); }}>Solo T1</button>
-      <button role="radio" aria-checked={scope === 'all'} onclick={() => { scope = 'all'; load(); }}>Todos los juegos</button>
+      <button role="radio" aria-checked={scope === 'all'} onclick={() => { scope = 'all'; load(); }}>Todos</button>
+      <button role="radio" aria-checked={scope === 'gotd'} onclick={() => { scope = 'gotd'; load(); }}>Juego del día</button>
     </div>
   {/if}
 
@@ -190,7 +199,7 @@
     {#if correcting}<CorrectSheet game={correcting.game} row={correcting} onClose={() => (correcting = null)} onDone={() => { correcting = null; load(); }} />{/if}
 
     {#if season > '2000-01-01'}<p class="small muted">Temporada desde el {new Date(season + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}.</p>{/if}
-    <p class="small muted">{gameId === null ? (scope === 't1' ? 'Cuentan solo los juegos T1. ' : 'Cuentan todos los juegos. ') : ''}Cada juego y día: 1º = 3 pts, 2º = 2 pts, 3º = 1 pt. Los empates comparten puesto y puntos. El juego del día vale el doble. Incluye los resultados de hoy.</p>
+    <p class="small muted">{gameId === null ? (scope === 't1' ? 'Cuentan solo los juegos T1. ' : scope === 'gotd' ? 'Cuenta solo el juego del día de cada fecha (×2). Hoy solo entra si ya lo has jugado. ' : 'Cuentan todos los juegos. ') : ''}Cada juego y día: 1º = 3 pts, 2º = 2 pts, 3º = 1 pt. Los empates comparten puesto y puntos. El juego del día vale el doble. Incluye los resultados de hoy.</p>
   {/if}
 </main>
 
@@ -203,7 +212,7 @@
   .chips button { flex: none; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer; }
   .chips button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .scope { display: flex; gap: 8px; margin: 4px 0 4px; }
-  .scope button { flex: 1; height: 38px; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer; }
+  .scope button { flex: 1; min-width: 0; padding: 0 6px; white-space: nowrap; height: 38px; border-radius: 10px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer; }
   .scope button[aria-checked='true'] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); font-weight: 700; }
   .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; margin: 18px 0 14px; }
   .pcol { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }

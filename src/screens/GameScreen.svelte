@@ -28,6 +28,18 @@
   const myPast = $derived(history.filter((r) => r.user_id === me && r.value != null && !r.failed));
   const myWins = $derived(standings(history, () => game.better).find((t) => t.user_id === me)?.wins ?? 0);
   const avg = $derived(myPast.length ? myPast.reduce((s, r) => s + Number(r.value), 0) / myPast.length : null);
+  // Días anteriores: cada día con su ranking completo (los más recientes primero).
+  const pastDays = $derived.by(() => {
+    const byDay = new Map();
+    for (const r of past) { if (!byDay.has(r.day)) byDay.set(r.day, []); byDay.get(r.day).push(r); }
+    return [...byDay].sort((a, b) => b[0].localeCompare(a[0])).map(([day, list]) => {
+      const rows = rank(list, game.better);
+      return { day, rows, winners: rows.filter((r) => r.pos === 1), meRow: rows.find((r) => r.user_id === me) };
+    });
+  });
+  let showAll = $state(false);
+  const shownDays = $derived(showAll ? pastDays : pastDays.slice(0, 5));
+  const dayName = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
   const fmt = (n) => (n == null ? '—' : String(Math.round(n * 100) / 100).replace('.', ','));
 
   async function reload() {
@@ -127,6 +139,32 @@
 
     {#if mine && (game.id === 'perceptle' || game.id === 'size-it-up')}<GameDetails {game} rows={todayRows} {me} mine={myToday ?? mine} />{/if}
 
+    {#if loaded && pastDays.length}
+      <div class="head"><h2>Días anteriores</h2><span class="small muted">{pastDays.length} {pastDays.length === 1 ? 'día' : 'días'}</span></div>
+      <div class="pdays">
+        {#each shownDays as d (d.day)}
+          <details class="pday">
+            <summary>
+              <span class="pdate">{dayName(d.day)}</span>
+              <span class="pwin">{#if d.winners.length}<span class="medal p1 mini">1</span> {d.winners.map((w) => w.profiles?.username).join(', ')} · <b>{d.winners[0].display}</b>{:else}<span class="muted">Sin ganador</span>{/if}</span>
+              <span class="pme">{#if d.meRow}Tú: <b>{d.meRow.display}</b>{d.meRow.pos ? ` · ${d.meRow.pos}º` : ''}{:else}<span class="muted">No jugaste</span>{/if}</span>
+            </summary>
+            <ol>
+              {#each d.rows as r (r.id)}
+                <li class:me={r.user_id === me}>
+                  <span class="medal mini {r.pos && r.pos <= 3 ? 'p' + r.pos : ''}">{r.pos ?? '—'}</span>
+                  <span class="grow">{r.profiles?.username}{r.user_id === me ? ' (tú)' : ''}{#if r.corrected_by}<small class="muted"> · corregido</small>{/if}</span>
+                  <b>{r.display}</b>
+                  {#if isAdmin}<button class="pfix" onclick={() => (correcting = r)} aria-label="Corregir el resultado de {r.profiles?.username} del {dayName(d.day)}" title="Corregir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M14 6l4 4"></path></svg></button>{/if}
+                </li>
+              {/each}
+            </ol>
+          </details>
+        {/each}
+      </div>
+      {#if pastDays.length > 5}<button class="btn quiet block" onclick={() => (showAll = !showAll)}>{showAll ? 'Ver menos' : `Ver todos (${pastDays.length} días)`}</button>{/if}
+    {/if}
+
     {#if loaded}
       <h2>Tú en {game.name}</h2>
       <div class="stats3">
@@ -143,6 +181,19 @@
 {#if chatOpen}<Chat channel={game.id} title={`Chat de ${game.name}`} {me} {game} onBack={() => (chatOpen = false)} />{/if}
 
 <style>
+  .pdays { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .pday { background: var(--surface); border-radius: 14px; overflow: hidden; }
+  .pday summary { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 11px 12px; cursor: pointer; list-style: none; font-size: 14px; }
+  .pday summary::-webkit-details-marker { display: none; }
+  .pdate { color: var(--muted); font-size: 13px; text-transform: capitalize; }
+  .pwin { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pme { font-size: 13px; white-space: nowrap; }
+  .pday ol { list-style: none; margin: 0; padding: 0 12px 8px; }
+  .pday li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .pday li.me { font-weight: 650; }
+  .pday li .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .medal.mini { width: 22px; height: 22px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+  .pfix { width: 28px; height: 28px; flex: none; border: 1px solid var(--line); background: transparent; color: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .screen { position: fixed; inset: 0; z-index: 25; background: var(--bg); overflow-y: auto; }
   header { position: relative; max-width: 560px; margin: 0 auto; }
   @media (min-width: 600px) { header { margin-top: 16px; border-radius: 20px; overflow: hidden; } }
