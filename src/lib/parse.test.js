@@ -56,6 +56,11 @@ describe('lectores por juego (ejemplos reales)', () => {
     expect(parseShare(t, g('enclosed-horse'), '2026-12-07')).toMatchObject({ value: 99, display: '99% · Excellent', verified: true });
     expect(parseShare(t, g('enclosed-horse'), '2026-12-20').error).toMatch(/no es de hoy/);
   });
+  it('TimeGuessr: texto real (29-dic-2026)', () => {
+    const t = 'TimeGuessr #1308 — 24,391/50,000\n\n1️⃣ 🏆6,495 · 📅 14y · 🌍 189.0km\n2️⃣ 🏆5,031 · 📅 4y · 🌍 3891.7km\n\nhttps://timeguessr.com';
+    expect(parseShare(t, g('timeguessr'), '2026-12-29')).toMatchObject({ value: 24391, failed: false, verified: true });
+    expect(parseShare(t, g('timeguessr'), '2026-12-30').error).toMatch(/reto de ayer/);
+  });
   it('Flagle: texto real (28-dic-2026)', () => {
     const t = '#Flagle #1771 (28.12.2026) X/6\n🟥🟥🟥\n🟥🟥🟥\n\nhttps://www.flagle.io/?utm_source=share&utm_medium=native';
     expect(parseShare(t, g('flagle'), '2026-12-28')).toMatchObject({ failed: true, value: null, display: 'X/6', verified: true });

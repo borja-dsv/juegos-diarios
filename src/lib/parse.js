@@ -19,7 +19,8 @@ const ANCHORS = {
   jetish: [52, '2026-12-08'], // su nº = días desde el 18-oct-2026 + 1
   farflung: [73, '2026-12-16'], // empezó el 5-oct-2026 (#1)
   'wordle-es': [353, '2026-12-19'],
-  flagle: [1771, '2026-12-28']
+  flagle: [1771, '2026-12-28'],
+  timeguessr: [1308, '2026-12-29']
 };
 
 export const PARSERS = {
@@ -29,6 +30,16 @@ export const PARSERS = {
     if (!m) return null;
     const failed = /x/i.test(m[2]);
     return { puzzle: +m[1], value: failed ? null : +m[2], failed, display: `${m[2].toUpperCase()}/${m[3]}` };
+  },
+  timeguessr(t) {
+    // "TimeGuessr #1308 — 24,391/50,000"
+    const m = t.match(/TimeGuessr\s*#(\d+)\D{0,6}?([\d.,\s]+?)\s*\/\s*([\d.,\s]+\d)/i);
+    if (!m) return null;
+    const n = (x) => Number(x.replace(/[^\d]/g, ''));
+    const value = n(m[2]), max = n(m[3]);
+    if (!Number.isFinite(value) || value > max) return null;
+    const es = (v) => v.toLocaleString('es-ES');
+    return { puzzle: +m[1], value, failed: false, display: `${es(value)}/${es(max)}` };
   },
   flagle(t) {
     // "#Flagle #1771 (28.12.2026) X/6"
